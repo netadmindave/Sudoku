@@ -728,16 +728,26 @@ function bumpStat(diff, key) {
 // ---- Render ----
 function render() {
   if (!G) return;
+  const counts = new Array(10).fill(0);
+  for (let i = 0; i < 81; i++) if (G.values[i] && G.values[i] === G.solution[i]) counts[G.values[i]]++;
+  // number used up -> move on to the next number that still has places left
+  if (S.inputMode === 'number' && padSel && counts[padSel] === 9) {
+    let next = 0;
+    for (let k = 1; k <= 8; k++) { const d = (padSel + k - 1) % 9 + 1; if (counts[d] < 9) { next = d; break; } }
+    padSel = next;
+  }
+  const numActive = S.inputMode === 'number' && padSel;
   const sv = sel >= 0 ? G.values[sel] : 0;
-  const hlDigit = S.inputMode === 'number' && padSel ? padSel : sv;
+  const hlDigit = numActive ? padSel : sv;
+  const cellSel = numActive ? -1 : sel;   // with a number active, only that number is highlighted
   for (let i = 0; i < 81; i++) {
     const el = cells[i], v = G.values[i];
     let cls = 'c';
     if (el.classList.contains('flash')) cls += ' flash';
-    if (sel >= 0 && S.hlPeers && i !== sel &&
-        (SD.ROW[i] === SD.ROW[sel] || SD.COL[i] === SD.COL[sel] || SD.BOX[i] === SD.BOX[sel])) cls += ' peer';
-    if (S.hlSame && hlDigit && v === hlDigit && i !== sel) cls += ' same';
-    if (i === sel) cls += ' sel';
+    if (cellSel >= 0 && S.hlPeers && i !== cellSel &&
+        (SD.ROW[i] === SD.ROW[cellSel] || SD.COL[i] === SD.COL[cellSel] || SD.BOX[i] === SD.BOX[cellSel])) cls += ' peer';
+    if ((numActive || S.hlSame) && hlDigit && v === hlDigit && i !== cellSel) cls += ' same';
+    if (i === cellSel) cls += ' sel';
     if (v && !G.puzzle[i]) cls += ' u';
     if (v && v !== G.solution[i]) cls += ' bad';
     el.className = cls;
@@ -746,14 +756,12 @@ function render() {
       let h = '<div class="notes">';
       for (let d = 1; d <= 9; d++) {
         const on = G.notes[i] & (1 << (d - 1));
-        h += `<span class="${on && S.hlSame && d === hlDigit ? 'hi' : ''}">${on ? d : ''}</span>`;
+        h += `<span class="${on && (numActive || S.hlSame) && d === hlDigit ? 'hi' : ''}">${on ? d : ''}</span>`;
       }
       el.innerHTML = h + '</div>';
     } else el.textContent = '';
   }
   // pad
-  const counts = new Array(10).fill(0);
-  for (let i = 0; i < 81; i++) if (G.values[i] && G.values[i] === G.solution[i]) counts[G.values[i]]++;
   const keys = $('pad').children;
   for (let n = 1; n <= 9; n++) {
     const k = keys[n - 1], left = 9 - counts[n];
@@ -761,7 +769,6 @@ function render() {
     k.classList.toggle('done', S.hideDone && left === 0);
     k.classList.toggle('sel', S.inputMode === 'number' && padSel === n);
   }
-  if (S.inputMode === 'number' && padSel && counts[padSel] === 9) padSel = 0;
   const bd = $('digBadge'), active = S.inputMode === 'number' ? padSel : 0;
   bd.textContent = active || ''; bd.classList.toggle('on', !!active);
   $('notesBtn').classList.toggle('on', notesMode);
