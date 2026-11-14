@@ -49,6 +49,8 @@ h1.logo{font-size:56px;font-weight:900;letter-spacing:1px;margin:28px 0 8px;colo
 .board-wrap{width:100%;max-width:560px;background:var(--panel);border-radius:14px;padding:6px 6px 6px}
 .info{display:flex;justify-content:space-between;align-items:center;padding:4px 10px 8px;color:var(--muted);font-size:15px}
 .info b{color:var(--text);font-weight:500}
+.dbadge{display:inline-block;min-width:22px;margin-left:12px;padding:1px 6px;border-radius:5px;background:var(--accent);color:#fff;font-weight:700;text-align:center;font-size:14px;visibility:hidden}
+.dbadge.on{visibility:visible}
 #board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));background:var(--line);border:2px solid var(--line);gap:2px;aspect-ratio:1/1;width:100%}
 .box{display:grid;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1px;background:var(--thin)}
 .c{position:relative;min-height:0;overflow:hidden;line-height:1;background:var(--cell);display:flex;align-items:center;justify-content:center;font-size:min(8.2vw,44px);font-weight:300;color:var(--given)}
@@ -146,7 +148,7 @@ table.stats td:first-child{text-align:left}
   </div>
   <div class="mid">
   <div class="board-wrap">
-    <div class="info"><span id="iDiff">Hard</span><span id="iMist">Mistakes: <b>0/3</b></span><span id="iTime"><b>00:00</b></span></div>
+    <div class="info"><span><span id="iDiff">Hard</span><span id="digBadge" class="dbadge"></span></span><span id="iMist">Mistakes: <b>0/3</b></span><span id="iTime"><b>00:00</b></span></div>
     <div style="position:relative">
       <div id="board"></div>
       <div id="paused"><div style="font-size:22px">Paused</div><button class="bigbtn" onclick="togglePause()">Resume</button></div>
@@ -460,9 +462,10 @@ const store = {
 };
 const DEFAULT_SETTINGS = {
   mistakeLimit: true, hlSame: true, hlPeers: true, autoRemoveNotes: true,
-  showCounts: true, hideDone: true, showTimer: true, inputMode: 'cell', theme: 'dark'
+  showCounts: true, hideDone: true, showTimer: true, inputMode: 'number', theme: 'dark'
 };
 let S = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
+if (!store.get('v2', false)) { S.inputMode = 'number'; store.set('settings', S); store.set('v2', true); }
 let G = null;            // current game
 let sel = -1;            // selected cell
 let padSel = 0;          // selected digit (number-first mode)
@@ -591,6 +594,10 @@ function tapCell(i) {
 function tapNum(n) {
   if (!G || paused || G.done) return;
   if (S.inputMode === 'number') {
+    // empty cell already picked and no number active -> fill it, then keep that number active
+    if (!padSel && sel >= 0 && !locked(sel) && !G.values[sel] && !notesMode) {
+      padSel = n; enter(sel, n); return;
+    }
     padSel = padSel === n ? 0 : n;
     render(); return;
   }
@@ -755,6 +762,8 @@ function render() {
     k.classList.toggle('sel', S.inputMode === 'number' && padSel === n);
   }
   if (S.inputMode === 'number' && padSel && counts[padSel] === 9) padSel = 0;
+  const bd = $('digBadge'), active = S.inputMode === 'number' ? padSel : 0;
+  bd.textContent = active || ''; bd.classList.toggle('on', !!active);
   $('notesBtn').classList.toggle('on', notesMode);
   $('notesBadge').textContent = notesMode ? 'ON' : 'OFF';
   const lim = S.mistakeLimit && !G.noLimit;
