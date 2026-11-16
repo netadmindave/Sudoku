@@ -740,6 +740,7 @@ function render() {
     let next = 0;
     for (let k = 1; k <= 8; k++) { const d = (padSel + k - 1) % 9 + 1; if (counts[d] < 9) { next = d; break; } }
     padSel = next;
+    sel = -1;   // switched numbers: show only the new number's highlights
   }
   const numActive = S.inputMode === 'number' && padSel;
   const sv = sel >= 0 ? G.values[sel] : 0;
