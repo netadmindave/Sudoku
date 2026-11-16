@@ -599,6 +599,7 @@ function tapNum(n) {
       padSel = n; enter(sel, n); return;
     }
     padSel = padSel === n ? 0 : n;
+    sel = -1;   // picking a number clears the cell shading until a cell is tapped
     render(); return;
   }
   if (sel < 0) { toast('Select a cell first'); return; }
@@ -743,14 +744,11 @@ function render() {
   const numActive = S.inputMode === 'number' && padSel;
   const sv = sel >= 0 ? G.values[sel] : 0;
   const hlDigit = numActive ? padSel : sv;
-  const cellSel = numActive ? -1 : sel;   // with a number active, only that number is highlighted
-  const hlRows = new Set(), hlCols = new Set();
-  if (hlDigit) for (let i = 0; i < 81; i++) if (G.values[i] === hlDigit) { hlRows.add(SD.ROW[i]); hlCols.add(SD.COL[i]); }
+  const cellSel = sel;   // row/column/box shading only for a cell you've tapped
   for (let i = 0; i < 81; i++) {
     const el = cells[i], v = G.values[i];
     let cls = 'c';
     if (el.classList.contains('flash')) cls += ' flash';
-    if (hlRows.has(SD.ROW[i]) || hlCols.has(SD.COL[i])) cls += ' peer';
     if (cellSel >= 0 && S.hlPeers && i !== cellSel &&
         (SD.ROW[i] === SD.ROW[cellSel] || SD.COL[i] === SD.COL[cellSel] || SD.BOX[i] === SD.BOX[cellSel])) cls += ' peer';
     if ((numActive || S.hlSame) && hlDigit && v === hlDigit && i !== cellSel) cls += ' same';
