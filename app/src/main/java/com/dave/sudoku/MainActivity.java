@@ -3,6 +3,7 @@ package com.dave.sudoku;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -11,6 +12,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+    private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
 
     @Override
@@ -37,11 +39,20 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());  // keep everything inside the app
         web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl(HOME);
     }
 
     /** Lets the page recolor the system bars when switching light/dark theme. */
     private class Bridge {
+        @JavascriptInterface
+        public void haptic(final int kind) {
+            runOnUiThread(() -> web.performHapticFeedback(
+                kind >= 2 ? HapticFeedbackConstants.LONG_PRESS
+                : kind == 1 ? HapticFeedbackConstants.VIRTUAL_KEY
+                : HapticFeedbackConstants.CLOCK_TICK,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING));
+        }
+
         @JavascriptInterface
         public void setBars(final boolean light) {
             runOnUiThread(() -> {
@@ -63,7 +74,14 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         web.evaluateJavascript("(window.handleBack && window.handleBack()) ? 'y' : 'n'", v -> {
-            if (v == null || !v.contains("y")) moveTaskToBack(true);
+            if (v != null && v.contains("y")) return;
+            // inside a game with nothing left to close: save it and return to the game list
+            String url = web.getUrl();
+            if (url != null && !url.equals(HOME)) {
+                web.evaluateJavascript("window.onAppPause && window.onAppPause()", r -> web.loadUrl(HOME));
+            } else {
+                moveTaskToBack(true);
+            }
         });
     }
 
