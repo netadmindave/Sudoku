@@ -1,21 +1,23 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.dave.sudoku'
+    namespace 'com.netadmindave.sudoku'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.dave.sudoku'
+        applicationId 'com.netadmindave.sudoku'
         minSdk 26
         targetSdk 34
         versionCode 8
         versionName '1.6'
     }
     signingConfigs {
+        // Release key lives in the SIGNING_KEYSTORE_B64 / SIGNING_PASSWORD Actions secrets, never in git.
+        // Locally: export SIGNING_KEYSTORE=/path/to/release.jks and SIGNING_PASSWORD=... before assembleRelease.
         release {
-            storeFile file('sudoku-release.jks')
-            storePassword 'sudoku-android'
+            storeFile file(System.getenv('SIGNING_KEYSTORE') ?: 'release.jks')
+            storePassword System.getenv('SIGNING_PASSWORD')
             keyAlias 'sudoku'
-            keyPassword 'sudoku-android'
+            keyPassword System.getenv('SIGNING_PASSWORD')
         }
     }
     buildTypes {
