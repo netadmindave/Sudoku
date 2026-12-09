@@ -20,15 +20,15 @@ jobs:
       - name: Build release APK
         run: gradle :app:assembleRelease --no-daemon
       - name: Rename
-        run: cp app/build/outputs/apk/release/app-release.apk Games.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Sudoku.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Games-apk
-          path: Games.apk
+          name: Sudoku-apk
+          path: Sudoku.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Games build ${{ github.run_number }}
-          files: Games.apk
+          name: Sudoku build ${{ github.run_number }}
+          files: Sudoku.apk
           make_latest: true
