@@ -1,4 +1,4 @@
-package com.dave.sudoku;
+package com.netadmindave.sudoku;
 
 import android.app.Activity;
 import android.graphics.Color;
